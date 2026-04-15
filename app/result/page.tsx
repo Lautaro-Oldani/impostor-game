@@ -152,6 +152,7 @@ export default function ResultPage() {
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
   const [resultado, setResultado] = useState<{ nombre: string; eraImpostor: boolean } | null>(null)
   const [ganador, setGanador] = useState<'equipo' | 'impostores' | null>(null)
+  const [navegando, setNavegando] = useState(false)
 
   useEffect(() => {
     if (!mounted) return
@@ -197,17 +198,23 @@ export default function ResultPage() {
   }
 
   const handleRevancha = () => {
+    setNavegando(true)
     reiniciarMismaConfig()
     router.push('/reveal')
   }
 
   const handleNuevaPartida = () => {
+    setNavegando(true)
     volverAlInicio()
     router.push('/')
   }
 
   if (!mounted || !config || !round) {
     return <LoadingScreen mensaje="Cargando partida..." />
+  }
+
+  if (navegando) {
+    return <LoadingScreen mensaje="Preparando nueva partida..." />
   }
 
   // Game over
