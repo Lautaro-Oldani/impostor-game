@@ -44,6 +44,7 @@ interface GameStore {
 
   // Categorías personalizadas
   agregarCategoriaPersonalizada: (category: Category) => void
+  editarCategoriaPersonalizada: (id: string, updates: { name?: string; words?: string[] }) => void
   eliminarCategoriaPersonalizada: (id: string) => void
   obtenerTodasLasCategorias: () => Category[]
 
@@ -126,6 +127,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
       const nuevas = [...state.customCategories, category]
       guardarCategoriasPersonalizadas(nuevas)
       return { customCategories: nuevas }
+    })
+  },
+
+  editarCategoriaPersonalizada: (id, updates) => {
+    set((state) => {
+      const nuevas = state.customCategories.map((c) =>
+        c.id === id ? { ...c, ...updates } : c,
+      )
+      guardarCategoriasPersonalizadas(nuevas)
+      const nuevaConfig =
+        state.config && state.config.category.id === id
+          ? { ...state.config, category: { ...state.config.category, ...updates } }
+          : state.config
+      return { customCategories: nuevas, config: nuevaConfig }
     })
   },
 

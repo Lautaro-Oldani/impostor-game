@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, X, Trash2 } from 'lucide-react'
+import { Plus, X, Trash2, Pencil } from 'lucide-react'
 import { Category } from '@/types'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -14,13 +14,30 @@ interface CategorySelectorProps {
 }
 
 export default function CategorySelector({ selected, onSelect }: CategorySelectorProps) {
-  const { obtenerTodasLasCategorias, agregarCategoriaPersonalizada, eliminarCategoriaPersonalizada } = useGameStore()
+  const {
+    obtenerTodasLasCategorias,
+    agregarCategoriaPersonalizada,
+    editarCategoriaPersonalizada,
+    eliminarCategoriaPersonalizada,
+  } = useGameStore()
   const categorias = obtenerTodasLasCategorias()
 
   const [creando, setCreando] = useState(false)
+  const [editandoId, setEditandoId] = useState<string | null>(null)
   const [nuevoNombre, setNuevoNombre] = useState('')
   const [nuevasPalabras, setNuevasPalabras] = useState<string[]>([])
   const [inputPalabra, setInputPalabra] = useState('')
+
+  const modoEdicion = editandoId !== null
+  const formularioAbierto = creando || modoEdicion
+
+  const resetForm = () => {
+    setCreando(false)
+    setEditandoId(null)
+    setNuevoNombre('')
+    setNuevasPalabras([])
+    setInputPalabra('')
+  }
 
   const handleAgregarPalabra = () => {
     const palabra = inputPalabra.trim()
@@ -30,8 +47,26 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
     }
   }
 
-  const handleCrearCategoria = () => {
-    if (nuevoNombre.trim() && nuevasPalabras.length >= 10) {
+  const handleIniciarEdicion = (cat: Category) => {
+    setCreando(false)
+    setEditandoId(cat.id)
+    setNuevoNombre(cat.name)
+    setNuevasPalabras([...cat.words])
+    setInputPalabra('')
+  }
+
+  const handleGuardar = () => {
+    if (!nuevoNombre.trim() || nuevasPalabras.length < 10) return
+
+    if (modoEdicion && editandoId) {
+      editarCategoriaPersonalizada(editandoId, {
+        name: nuevoNombre.trim(),
+        words: nuevasPalabras,
+      })
+      if (selected?.id === editandoId) {
+        onSelect({ ...selected, name: nuevoNombre.trim(), words: nuevasPalabras })
+      }
+    } else {
       const nueva: Category = {
         id: `custom-${Date.now()}`,
         name: nuevoNombre.trim(),
@@ -40,10 +75,8 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
       }
       agregarCategoriaPersonalizada(nueva)
       onSelect(nueva)
-      setCreando(false)
-      setNuevoNombre('')
-      setNuevasPalabras([])
     }
+    resetForm()
   }
 
   return (
@@ -63,15 +96,28 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
               <div className="flex items-center justify-between">
                 <span className="font-medium text-sm">{cat.name}</span>
                 {cat.isCustom && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      eliminarCategoriaPersonalizada(cat.id)
-                    }}
-                    className="text-texto-sec hover:text-impostor transition-colors p-0.5"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleIniciarEdicion(cat)
+                      }}
+                      className="text-texto-sec hover:text-acento transition-colors p-0.5"
+                      aria-label="Editar categoría"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        eliminarCategoriaPersonalizada(cat.id)
+                      }}
+                      className="text-texto-sec hover:text-impostor transition-colors p-0.5"
+                      aria-label="Eliminar categoría"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
               <p className="text-xs text-texto-sec truncate">
@@ -99,8 +145,8 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
         </div>
       )}
 
-      {/* Crear categoría */}
-      {!creando ? (
+      {/* Crear / editar categoría */}
+      {!formularioAbierto ? (
         <Button variant="ghost" onClick={() => setCreando(true)}>
           <Plus className="w-4 h-4" />
           Crear categoría propia
@@ -108,8 +154,8 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
       ) : (
         <div className="bg-superficie rounded-xl p-4 border border-borde flex flex-col gap-3 animate-fade-in">
           <div className="flex items-center justify-between">
-            <h3 className="font-medium">Nueva categoría</h3>
-            <button onClick={() => setCreando(false)} className="text-texto-sec hover:text-texto">
+            <h3 className="font-medium">{modoEdicion ? 'Editar categoría' : 'Nueva categoría'}</h3>
+            <button onClick={resetForm} className="text-texto-sec hover:text-texto">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -160,11 +206,11 @@ export default function CategorySelector({ selected, onSelect }: CategorySelecto
           </p>
 
           <Button
-            onClick={handleCrearCategoria}
+            onClick={handleGuardar}
             disabled={!nuevoNombre.trim() || nuevasPalabras.length < 10}
             fullWidth
           >
-            Crear categoría
+            {modoEdicion ? 'Guardar cambios' : 'Crear categoría'}
           </Button>
         </div>
       )}
